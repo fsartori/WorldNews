@@ -45,4 +45,25 @@ public class SharedPreferencesUtils {
                 Context.MODE_PRIVATE);
         return sharedPref.getStringSet(key, null);
     }
+
+
+    // Esercitazione 8 - Memorizzazione di un valore long
+    public void writeLongData(String sharedPreferencesFileName,
+                              String key, long value) {
+        SharedPreferences sharedPref = context.getSharedPreferences(
+                sharedPreferencesFileName, Context.MODE_PRIVATE);
+        SharedPreferences.Editor editor = sharedPref.edit();
+        editor.putLong(key, value);
+        editor.apply();
+    }
+
+    // Esercitazione 8 - Recupero di un valore long
+    public long readLongData(String sharedPreferencesFileName,
+                             String key) {
+        SharedPreferences sharedPref = context.getSharedPreferences(
+                sharedPreferencesFileName, Context.MODE_PRIVATE);
+        return sharedPref.getLong(key, 0L); //0L valore predefenitio per l'assenza di un precedente assegnamento (analogo a null)
+    }
+
+
 }

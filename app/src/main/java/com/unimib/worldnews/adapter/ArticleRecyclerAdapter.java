@@ -15,6 +15,11 @@ import com.unimib.worldnews.database.ArticleRoomDatabase;
 import com.unimib.worldnews.model.Article;
 
 import java.util.List;
+//Esercitazione 8: caricamento immagini con Glide
+import android.widget.ImageView;
+import com.bumptech.glide.Glide;
+//Esercitazione 8: visualizzazione tempo effettivamente trascorso dalla pubblicazione dell'articolo
+import com.unimib.worldnews.util.DateTimeUtil;
 /*
 Il principio è simile a quello degli Adapter delle GridView che abbiamo utilizzato nell'esercitazione precedente,
 ma con una gestione più strutturata del riutilizzo delle View.
@@ -38,6 +43,9 @@ public class ArticleRecyclerAdapter extends
         private final TextView textViewTitle;
         private final TextView textViewAuthor;
         private final CheckBox favoriteCheckbox;
+        //Esercitazione 8
+        private final ImageView imageView;
+        private final TextView textViewTime;
 
         public ViewHolder(View view) {
             super(view);
@@ -45,6 +53,8 @@ public class ArticleRecyclerAdapter extends
             textViewTitle = view.findViewById(R.id.textViewTitle);
             textViewAuthor = view.findViewById(R.id.textViewAuthor);
             favoriteCheckbox = view.findViewById(R.id.favoriteButton);
+            imageView = view.findViewById(R.id.imageView); //Esercitazione 8
+            textViewTime = view.findViewById(R.id.textViewTime); //Esercitazione 8
         }
 
         public TextView getTextViewTitle() {
@@ -57,6 +67,12 @@ public class ArticleRecyclerAdapter extends
 
         public CheckBox getFavoriteCheckbox() {
             return favoriteCheckbox;
+        }
+        public ImageView getImageView() {
+            return imageView;
+        }
+        public TextView getTextViewTime() {
+            return textViewTime;
         }
     }
 
@@ -87,6 +103,31 @@ public class ArticleRecyclerAdapter extends
 
         viewHolder.getTextViewAuthor()
                 .setText(articleList.get(position).getAuthor());
+
+
+// Esercitazione 8 - Caricamento asincrono delle immagini
+        /*
+        with()	Associa il caricamento al contesto della View.
+        load()	Specifica l'URL dell'immagine.
+        placeholder()	Immagine temporanea durante il caricamento.
+         error()	Immagine alternativa in caso di errore.
+         centerCrop()	Adatta l'immagine alle dimensioni della View.
+         into()	Specifica la ImageView di destinazione.
+         */
+        /*Glide.with(viewHolder.itemView)
+                .load(articleList.get(position).getUrlToImage())
+                .placeholder(R.drawable.ic_launcher_background)
+                .error(R.drawable.ic_launcher_background)
+                .centerCrop()
+                .into(viewHolder.getImageView());*/
+
+        // Esercitazione 8 - Visualizzazione del tempo trascorso dalla pubblicazione dell'articolo
+        viewHolder.getTextViewTime().setText(
+                DateTimeUtil.getTimeAgo(
+                        articleList.get(position).getPublishedAt()
+                )
+        );
+
 
         viewHolder.getFavoriteCheckbox()
                 .setOnCheckedChangeListener(null);
@@ -128,4 +169,5 @@ public class ArticleRecyclerAdapter extends
     public int getItemCount() {
         return articleList.size();
     }
+
 }

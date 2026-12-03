@@ -1,4 +1,5 @@
 package com.unimib.worldnews.model;
+import java.util.Objects;
 /* Questa classe rappresenta la fonte di una notizia. Nel file sample_api_response.json incontreremo oggetti con una struttura di questo tipo:
 "source": {
     "id": "bbc-news",
@@ -28,5 +29,21 @@ public class ArticleSource {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    // Esercitazione 8 - Uguaglianza tra sorgenti
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+
+        ArticleSource that = (ArticleSource) o;
+
+        return Objects.equals(name, that.name);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(name);
     }
 }

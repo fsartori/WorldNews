@@ -13,7 +13,9 @@ import java.util.List;
 public class Constants {
 
     // Classe di supporto Constants for NewsAPI.org
-    public static final String FRANCE = "fr";
+    //public static final String FRANCE = "fr";
+   //Esercitazione 8: test temporaneo per NewsApi.
+    public static final String FRANCE = "us";
     public static final String ITALY = "it";
     public static final String GERMANY = "de";
     public static final String UNITED_KINGDOM = "gb";
@@ -85,5 +87,30 @@ public class Constants {
     public static final String SHARED_PREFERENCES_FILENAME = "com.unimib.worldnews.preferences";
     public static final String SHARED_PREFERENCES_COUNTRY_OF_INTEREST = "country_of_interest";
     public static final String SHARED_PREFERENCES_CATEGORIES_OF_INTEREST = "categories_of_interest";
+
+    // Esercitazione 8 - Configurazione della News API
+    public static final String NEWS_API_BASE_URL =
+            "https://newsapi.org/v2/";
+
+    public static final String TOP_HEADLINES_ENDPOINT =
+            "top-headlines";
+
+    public static final String TOP_HEADLINES_COUNTRY_PARAMETER =
+            "country";
+
+    public static final String TOP_HEADLINES_PAGE_SIZE_PARAMETER =
+            "pageSize";
+
+    public static final int TOP_HEADLINES_PAGE_SIZE_VALUE = 100;
+
+    // Gestione degli articoli rimossi
+    public static final String REMOVED_ARTICLE_TITLE = "[Removed]";
+
+    // Gestione della cache
+    public static final String SHARED_PREFERENCES_LAST_UPDATE =
+            "last_update";
+
+    public static final int FRESH_TIMEOUT = 1000 * 60;
+
 
 }

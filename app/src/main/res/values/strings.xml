@@ -48,5 +48,7 @@
     <string name="popular">Popular</string>
     <string name="search">Search</string>
     <string name="favorite">Favorite</string>
+    <!-- Esercitazione 8 - Messaggi di errore -->
+    <string name="error_retrieving_news">Error retrieving news</string>
 
 </resources>

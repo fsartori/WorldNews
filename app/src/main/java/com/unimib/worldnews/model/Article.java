@@ -1,8 +1,13 @@
 package com.unimib.worldnews.model;
 
+import java.util.List;
+import java.util.Objects;
 import androidx.room.Embedded;
 import androidx.room.Entity;
 import androidx.room.PrimaryKey;
+
+import com.unimib.worldnews.util.Constants;
+
 /* Questa classe è particolarmente interessante, perché svolge una duplice funzione:
 - Rappresenta un articolo deserializzato dal file JSON mediante Gson.
 - Rappresenta un'entità persistente del database SQLite gestito da Room.
@@ -116,4 +121,51 @@ public class Article {
     public void setLiked(boolean liked) {
         this.liked = liked;
     }
+
+
+    // Esercitazione 8 - Uguaglianza tra articoli
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+
+        Article article = (Article) o;
+
+        return Objects.equals(author, article.author)
+                && Objects.equals(title, article.title)
+                && Objects.equals(source, article.source)
+                && Objects.equals(description, article.description)
+                && Objects.equals(url, article.url)
+                && Objects.equals(urlToImage, article.urlToImage)
+                && Objects.equals(publishedAt, article.publishedAt)
+                && Objects.equals(content, article.content);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(author, title, source, description,
+                url, urlToImage, publishedAt, content);
+    }
+
+
+    // Esercitazione 8 - Rimozione degli articoli non disponibili
+    public static void filterArticles(List<Article> articleList) {
+        for (int i = 0; i < articleList.size(); i++) {
+            if (articleList.get(i).getTitle()
+                    .equals(Constants.REMOVED_ARTICLE_TITLE)) {
+                articleList.remove(i);
+                i--; //Quando eliminiamo un elemento da una lista, gli elementi successivi vengono spostati di una posizione.
+                     // Senza decrementare l'indice, rischieremmo di saltare un elemento.
+            }
+        }
+    }
+
+    /*
+    // Esercitazione 8 - Versione semplificata con remove e gestione automatica dei titoli null
+    public static void filterArticles(List<Article> articleList) {
+        articleList.removeIf(article ->
+                Constants.REMOVED_ARTICLE_TITLE.equals(article.getTitle()));
+    }
+    */
+
 }

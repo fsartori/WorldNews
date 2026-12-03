@@ -39,6 +39,12 @@ public interface ArticleDAO {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insertAll(List<Article> articles);
 
+    // Esercitazione 8 - Inserimento con restituzione
+// delle chiavi primarie degli articoli
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    List<Long> insertNewsList(List<Article> newsList); //restituisce la lista degli identificatori delle righe inserite. Room genera automaticamente la chiave primaria quando inseriamo un nuovo articolo con uid non assegnato.
+
+
     @Update
     void updateArticle(Article article);
 
@@ -50,4 +56,12 @@ public interface ArticleDAO {
 
     @Query("DELETE from Article")
     void deleteAll();
+
+    // Esercitazione 8 - Aggiornamento multiplo degli articoli
+    @Update
+    void updateArticles(List<Article> articles);
+
+    // Esercitazione 8 - Rimozione massiva dei preferiti
+    @Query("UPDATE Article SET liked = 0 WHERE liked = 1")
+    void clearFavorites();
 }
