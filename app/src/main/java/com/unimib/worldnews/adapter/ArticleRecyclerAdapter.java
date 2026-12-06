@@ -114,12 +114,12 @@ public class ArticleRecyclerAdapter extends
          centerCrop()	Adatta l'immagine alle dimensioni della View.
          into()	Specifica la ImageView di destinazione.
          */
-        /*Glide.with(viewHolder.itemView)
+        Glide.with(viewHolder.itemView)
                 .load(articleList.get(position).getUrlToImage())
                 .placeholder(R.drawable.ic_launcher_background)
                 .error(R.drawable.ic_launcher_background)
                 .centerCrop()
-                .into(viewHolder.getImageView());*/
+                .into(viewHolder.getImageView());
 
         // Esercitazione 8 - Visualizzazione del tempo trascorso dalla pubblicazione dell'articolo
         viewHolder.getTextViewTime().setText(
