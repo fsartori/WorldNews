@@ -50,5 +50,7 @@
     <string name="favorite">Favorite</string>
     <!-- Esercitazione 8 - Messaggi di errore -->
     <string name="error_retrieving_news">Error retrieving news</string>
-
+    <!-- Esercitazione 9 - Azioni del BottomSheet -->
+    <string name="share">Share</string>
+    <string name="delete_from_favorites">Delete from favorites</string>
 </resources>

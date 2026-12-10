@@ -143,4 +143,7 @@
     <color name="md_theme_surfaceContainer_highContrast">#F9EAEC</color>
     <color name="md_theme_surfaceContainerHigh_highContrast">#F3E5E7</color>
     <color name="md_theme_surfaceContainerHighest_highContrast">#EDDFE1</color>
+    <!-- Esercitazione 9 - Colore temporaneo
+     durante il caricamento dell'immagine -->
+    <color name="placeholder_gray">#E0E0E0</color>
 </resources>

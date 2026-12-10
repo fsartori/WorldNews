@@ -27,8 +27,19 @@ A questo serve la dipendenza inserita precedentemente nel file Gradle: annotatio
 @Dao
 public interface ArticleDAO {
 
-    @Query("SELECT * FROM Article")
+    /*@Query("SELECT * FROM Article")
     List<Article> getAll();
+    */
+
+    // Esercitazione 9 - Recupero degli articoli
+// dal più recente al meno recente
+    @Query("SELECT * FROM Article ORDER BY publishedAt DESC")
+    List<Article> getAll();
+
+    // Esercitazione 9 - Recupero di un articolo
+// attraverso la sua chiave primaria
+    @Query("SELECT * FROM Article WHERE uid = :id")
+    Article getArticle(long id);
 
     @Query("SELECT * FROM Article WHERE liked = 1")
     List<Article> getLiked();
@@ -45,8 +56,19 @@ public interface ArticleDAO {
     List<Long> insertNewsList(List<Article> newsList); //restituisce la lista degli identificatori delle righe inserite. Room genera automaticamente la chiave primaria quando inseriamo un nuovo articolo con uid non assegnato.
 
 
+    /*
     @Update
     void updateArticle(Article article);
+    */
+
+    // Esercitazione 9 - Restituisce il numero di record effettivamente aggiornati
+    @Update
+    int updateArticle(Article article);
+
+    // Esercitazione 9 - Aggiornamento multiplo
+// con restituzione del numero di record aggiornati
+    @Update
+    int updateListFavoriteArticles(List<Article> articles);
 
     @Delete
     void delete(Article user);

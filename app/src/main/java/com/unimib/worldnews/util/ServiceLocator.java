@@ -1,15 +1,26 @@
 
-package com.unimib.worldnews.service;
+package com.unimib.worldnews.util;
 
 import android.app.Application;
 
 import com.unimib.worldnews.database.ArticleRoomDatabase;
-import com.unimib.worldnews.util.Constants;
+import com.unimib.worldnews.service.ArticleAPIService;
 
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
+//Import per Esercitazione 9
+import android.app.Application;
+
+import com.unimib.worldnews.R;
+import com.unimib.worldnews.database.ArticleRoomDatabase;
+import com.unimib.worldnews.repository.ArticleRepository;
+import com.unimib.worldnews.source.ArticleLocalDataSource;
+import com.unimib.worldnews.source.ArticleMockDataSource;
+import com.unimib.worldnews.source.ArticleRemoteDataSource;
+import com.unimib.worldnews.source.BaseArticleLocalDataSource;
+import com.unimib.worldnews.source.BaseArticleRemoteDataSource;
 
 public class ServiceLocator {
 
@@ -58,6 +69,46 @@ public class ServiceLocator {
                 .build(); //Costruisce l'oggetto Retrofit.
 
         return retrofit.create(ArticleAPIService.class); //Fornisce l'implementazione dell'interfaccia Java.
+    }
+
+    // Esercitazione 9 - Recupera l'istanza del database Room
+    public ArticleRoomDatabase getNewsDao(Application application) {
+
+        return ArticleRoomDatabase.getDatabase(application);
+    }
+
+    // Esercitazione 9 - Costruisce il Repository iniettando le sorgenti dati locale e remota
+    public ArticleRepository getArticlesRepository(
+            Application application, boolean debugMode) {
+
+        BaseArticleRemoteDataSource newsRemoteDataSource;
+        BaseArticleLocalDataSource newsLocalDataSource;
+
+        SharedPreferencesUtils sharedPreferencesUtil =
+                new SharedPreferencesUtils(application);
+
+        if (debugMode) {
+
+            JSONParserUtils jsonParserUtil =
+                    new JSONParserUtils(application);
+
+            newsRemoteDataSource =
+                    new ArticleMockDataSource(jsonParserUtil);
+
+        } else {
+
+            newsRemoteDataSource =
+                    new ArticleRemoteDataSource(
+                            application.getString(R.string.news_api_key));
+        }
+
+        newsLocalDataSource = new ArticleLocalDataSource(
+                getNewsDao(application),
+                sharedPreferencesUtil);
+
+        return new ArticleRepository(
+                newsRemoteDataSource,
+                newsLocalDataSource);
     }
 
     public ArticleRoomDatabase getArticlesDB(Application application) {

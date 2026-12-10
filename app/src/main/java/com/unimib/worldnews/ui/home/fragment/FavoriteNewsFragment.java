@@ -1,48 +1,50 @@
-
 package com.unimib.worldnews.ui.home.fragment;
 
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
-
-import androidx.annotation.NonNull;
-import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
-
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+
+import androidx.annotation.NonNull;
+import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.unimib.worldnews.R;
 import com.unimib.worldnews.adapter.ArticleRecyclerAdapter;
 import com.unimib.worldnews.model.Article;
-import com.unimib.worldnews.repository.IArticleRepository;
-import com.unimib.worldnews.repository.ArticleAPIRepository;
-import com.unimib.worldnews.repository.ArticleMockRepository;
-import com.unimib.worldnews.util.ResponseCallback;
+import com.unimib.worldnews.model.Result;
+import com.unimib.worldnews.repository.ArticleRepository;
+import com.unimib.worldnews.ui.home.viewmodel.ArticleViewModel;
+import com.unimib.worldnews.ui.home.viewmodel.ArticleViewModelFactory;
+import com.unimib.worldnews.util.ServiceLocator;
 
+import java.util.ArrayList;
 import java.util.List;
+//Esercitazione 9
+import androidx.navigation.fragment.NavHostFragment;
+import com.unimib.worldnews.util.Constants;
 
 /*
- * Esercitazione 8:
- * Rispetto a PreferenceNewsFragment, questo Fragment
- * non deve gestire il Paese selezionato, la cache
- * o il recupero delle notizie da News API.
+ * Esercitazione 9:
+ * Il Fragment non implementa più ResponseCallback.
  *
- * Delega al Repository il recupero degli articoli
- * per cui l'attributo liked vale true.
+ * Condivide il ViewModel con PreferenceNewsFragment
+ * e osserva lo stato dei preferiti attraverso LiveData.
  *
- * Riutilizziamo l'Adapter, il ViewHolder
- * e il layout card_article.xml.
+ * Il database Room rappresenta la Single Source of Truth.
  */
-public class FavoriteNewsFragment extends Fragment
-        implements ResponseCallback {
 
-    private IArticleRepository articleRepository;
+public class FavoriteNewsFragment extends Fragment {
+
+    private ArticleViewModel articleViewModel;
+
     private RecyclerView recyclerView;
     private ArticleRecyclerAdapter adapter;
+
+    private List<Article> articleList;
 
     public FavoriteNewsFragment() {
         // Required empty public constructor
@@ -50,30 +52,29 @@ public class FavoriteNewsFragment extends Fragment
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+
         super.onCreate(savedInstanceState);
-    }
 
-    // Selezione dinamica del Repository
-    private void initializeRepository() {
+        // Recupera il Repository attraverso ServiceLocator
+        ArticleRepository articleRepository =
+                ServiceLocator.getInstance().getArticlesRepository(
+                        requireActivity().getApplication(),
+                        getResources().getBoolean(R.bool.debug_mode));
 
-        if (getResources().getBoolean(R.bool.debug_mode)) {
+        // Recupera il ViewModel condiviso con PreferenceNewsFragment
+        articleViewModel = new ViewModelProvider(
+                requireActivity(),
+                new ArticleViewModelFactory(articleRepository))
+                .get(ArticleViewModel.class);
 
-            articleRepository = new ArticleMockRepository(
-                    requireActivity().getApplication(),
-                    this);
-
-        } else {
-
-            articleRepository = new ArticleAPIRepository(
-                    requireActivity().getApplication(),
-                    this);
-        }
+        articleList = new ArrayList<>();
     }
 
     @Override
-    public View onCreateView(LayoutInflater inflater,
-                             ViewGroup container,
-                             Bundle savedInstanceState) {
+    public View onCreateView(
+            LayoutInflater inflater,
+            ViewGroup container,
+            Bundle savedInstanceState) {
 
         View view = inflater.inflate(
                 R.layout.fragment_favorite_news,
@@ -84,62 +85,95 @@ public class FavoriteNewsFragment extends Fragment
         recyclerView.setLayoutManager(
                 new LinearLayoutManager(view.getContext()));
 
+        /*adapter = new ArticleRecyclerAdapter(
+                R.layout.card_article,
+                articleList,
+                false);*/
+        //Esercitazione 9: nuova istanzazione dell'adapter
+        adapter = new ArticleRecyclerAdapter(
+                R.layout.card_article,
+                articleList,
+                false,
+                new ArticleRecyclerAdapter.OnItemClickListener() {
+                    //Esercitazione 9: metodo implementato.
+                    @Override
+                    public void onArticleItemClick(Article article) {
+
+                        // Esercitazione 9 - Passaggio dell'articolo selezionato
+                        Bundle bundle = new Bundle();
+
+                        bundle.putParcelable(
+                                Constants.BUNDLE_KEY_CURRENT_ARTICLE,
+                                article);
+
+                        NavHostFragment.findNavController(
+                                        FavoriteNewsFragment.this)
+                                .navigate(
+                                        R.id.action_favoriteNewsFragment_to_articleVisualizeFragment,
+                                        bundle);
+                    }
+                    //Esercitazione 9: rimozione dello stato di Favorite direttamente dal Fragmet favorite, precendetemente vuoto, tramite il bottomSheet
+                    @Override
+                    public void onFavoriteButtonPressed(int position) {
+
+                        Article article = articleList.get(position);
+
+                        article.setLiked(false);
+
+                        articleViewModel.removeFromFavorite(article);
+                    }
+                });
+        recyclerView.setAdapter(adapter);
+
         return view;
     }
 
     @Override
-    public void onViewCreated(@NonNull View view,
-                              Bundle savedInstanceState) {
+    public void onViewCreated(
+            @NonNull View view,
+            Bundle savedInstanceState) {
 
         super.onViewCreated(view, savedInstanceState);
 
-        initializeRepository();
+        // Osserva lo stato degli articoli preferiti
+        articleViewModel.getFavoriteArticlesLiveData()
+                .observe(getViewLifecycleOwner(), result -> {
 
-        // Recupero asincrono degli articoli preferiti
-        articleRepository.getFavoriteArticles();
-    }
+                    if (result == null) {
+                        return;
+                    }
 
-    // Ricezione degli articoli dal Repository
-    @Override
-    public void onSuccess(List<Article> articlesList,
-                          long lastUpdate) {
+                    if (result.isSuccess()) {
 
-        new Handler(Looper.getMainLooper()).post(() -> {
+                        List<Article> favoriteArticles =
+                                ((Result.Success) result)
+                                        .getData()
+                                        .getArticles();
 
-            if (getView() == null || recyclerView == null) {
-                return;
-            }
+                        articleList.clear();
+                        articleList.addAll(favoriteArticles);
 
-            adapter = new ArticleRecyclerAdapter(
-                    R.layout.card_article,
-                    articlesList,
-                    false);
+                        adapter.notifyDataSetChanged();
 
-            // false: nasconde il cuore nella schermata
-            // dei preferiti, come nell'Esercitazione 7.
+                    } else {
 
-            recyclerView.setAdapter(adapter);
-        });
-    }
+                        String errorMessage =
+                                ((Result.Error) result).getMessage();
 
-    // Gestione degli eventuali errori
-    @Override
-    public void onFailure(String errorMessage) {
-
-        new Handler(Looper.getMainLooper()).post(() -> {
-
-            if (getView() != null) {
-                Snackbar.make(
-                        getView(),
-                        errorMessage,
-                        Snackbar.LENGTH_LONG
-                ).show();
-            }
-        });
+                        Snackbar.make(
+                                view,
+                                errorMessage,
+                                Snackbar.LENGTH_LONG
+                        ).show();
+                    }
+                });
     }
 
     @Override
     public void onDestroyView() {
+
+        recyclerView.setAdapter(null);
+
         super.onDestroyView();
 
         recyclerView = null;

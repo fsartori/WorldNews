@@ -1,70 +1,63 @@
-
 package com.unimib.worldnews.ui.home.fragment;
 
 import android.os.Bundle;
-
-import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.DividerItemDecoration;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
-
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.annotation.NonNull;
+import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.DividerItemDecoration;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.facebook.shimmer.ShimmerFrameLayout;
+import com.google.android.material.snackbar.Snackbar;
 import com.unimib.worldnews.R;
 import com.unimib.worldnews.adapter.ArticleRecyclerAdapter;
-import com.unimib.worldnews.database.ArticleRoomDatabase;
 import com.unimib.worldnews.model.Article;
-import com.unimib.worldnews.model.ArticleAPIResponse;
+import com.unimib.worldnews.model.Result;
+import com.unimib.worldnews.repository.ArticleRepository;
+import com.unimib.worldnews.ui.home.viewmodel.ArticleViewModel;
+import com.unimib.worldnews.ui.home.viewmodel.ArticleViewModelFactory;
 import com.unimib.worldnews.util.Constants;
-import com.unimib.worldnews.util.JSONParserUtils;
-
-import java.io.IOException;
-import java.util.List;
-// Esercitazione 8: import
-import com.unimib.worldnews.repository.IArticleRepository;
-import com.unimib.worldnews.repository.ArticleAPIRepository;
-import com.unimib.worldnews.repository.ArticleMockRepository;
-import com.unimib.worldnews.util.ResponseCallback;
+import com.unimib.worldnews.util.ServiceLocator;
 import com.unimib.worldnews.util.SharedPreferencesUtils;
-import android.os.Handler;
-import android.os.Looper;
-import com.google.android.material.snackbar.Snackbar;
-import androidx.annotation.NonNull;
-import com.facebook.shimmer.ShimmerFrameLayout;
+
+import java.util.ArrayList;
+import java.util.List;
+//Esercitazione 9
+import androidx.navigation.fragment.NavHostFragment;
 
 /*
- * Esercitazione 8:
- * Il Fragment delega al Repository il recupero e la
- * memorizzazione degli articoli.
+ * Esercitazione 9:
+ * Il Fragment non implementa più ResponseCallback.
+ * Osserva lo stato esposto dal ViewModel attraverso LiveData.
  *
- * Il Repository può utilizzare un file JSON locale
- * (Mock Repository) oppure un servizio REST (API Repository).
- *
- * Il Fragment riceve i risultati attraverso una callback
- * e visualizza gli articoli mediante la RecyclerView.
+ * Il database Room rappresenta la Single Source of Truth
+ * per gli articoli visualizzati.
  */
-//public class PreferenceNewsFragment extends Fragment {
-//Esercitazione 8: implementiamo l'interfaccia ResponseCallback
-public class PreferenceNewsFragment extends Fragment implements ResponseCallback{
+
+public class PreferenceNewsFragment extends Fragment {
 
     public static final String TAG =
             PreferenceNewsFragment.class.getName();
-    // Esercitazione 8 - Riferimento al Repository
-    private IArticleRepository articleRepository;
 
-    // Componenti per la visualizzazione degli articoli
+    // Esercitazione 9 - ViewModel
+    private ArticleViewModel articleViewModel;
+
+    // Componenti dell'interfaccia utente
     private RecyclerView recyclerView;
     private ArticleRecyclerAdapter adapter;
-    private ShimmerFrameLayout shimmerFrameLayout; //Esercitazione 8
+    private ShimmerFrameLayout shimmerFrameLayout;
 
-    // Gestione delle preferenze e della cache
-    private SharedPreferencesUtils sharedPreferencesUtils;
+    // Lista utilizzata dall'Adapter
+    private List<Article> articleList;
 
-    // Esercitazione 8 - Parametri per il recupero delle notizie
-    private String country; // counry selezionata;
-    private long lastUpdate; //timestamp ultimo update
+    // Parametri per il recupero delle notizie
+    private String country;
+    private long lastUpdate;
 
     public PreferenceNewsFragment() {
         // Required empty public constructor
@@ -72,145 +65,55 @@ public class PreferenceNewsFragment extends Fragment implements ResponseCallback
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+
         super.onCreate(savedInstanceState);
 
-        // Esercitazione 8 - Accesso alle preferenze persistenti
-        sharedPreferencesUtils =
+        SharedPreferencesUtils sharedPreferencesUtils =
                 new SharedPreferencesUtils(requireContext());
 
-        // Recupero del Paese selezionato dall'utente
+        // Recupera il Paese selezionato
         country = sharedPreferencesUtils.readStringData(
                 Constants.SHARED_PREFERENCES_FILENAME,
                 Constants.SHARED_PREFERENCES_COUNTRY_OF_INTEREST);
 
-        // Recupero del timestamp dell'ultimo aggiornamento
+        // Recupera il timestamp dell'ultimo aggiornamento
         lastUpdate = sharedPreferencesUtils.readLongData(
                 Constants.SHARED_PREFERENCES_FILENAME,
                 Constants.SHARED_PREFERENCES_LAST_UPDATE);
+
+        // Esercitazione 9 - Recupera il Repository
+        ArticleRepository articleRepository =
+                ServiceLocator.getInstance().getArticlesRepository(
+                        requireActivity().getApplication(),
+                        getResources().getBoolean(R.bool.debug_mode));
+
+        // Esercitazione 9 - Recupera il ViewModel
+        articleViewModel = new ViewModelProvider(
+                requireActivity(),
+                new ArticleViewModelFactory(articleRepository))
+                .get(ArticleViewModel.class);
+
+        articleList = new ArrayList<>();
     }
 
     @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-
-        recyclerView = null;
-        adapter = null;
-        shimmerFrameLayout = null;
-    }
-
-
-    // Esercitazione 8 - Selezione dell'implementazione
-    // del Repository in base alla configurazione dell'app
-    private void initializeRepository(ResponseCallback responseCallback) {
-
-        if (getResources().getBoolean(R.bool.debug_mode)) {
-
-            articleRepository = new ArticleMockRepository(
-                    requireActivity().getApplication(),
-                    responseCallback);
-
-        } else {
-
-            articleRepository = new ArticleAPIRepository(
-                    requireActivity().getApplication(),
-                    responseCallback);
-        }
-    }
-
-    /*@Override
-    public View onCreateView(LayoutInflater inflater,
-                             ViewGroup container,
-                             Bundle savedInstanceState) {
-
-        View view = inflater.inflate(
-                R.layout.fragment_preference_news,
-                container, false);
-    */
-        /* RecyclerView recyclerView =
-                view.findViewById(R.id.recyclerView);
-        */
-    /*
-        recyclerView = view.findViewById(R.id.recyclerView);
-        recyclerView.setLayoutManager(
-                new LinearLayoutManager(view.getContext())); //Definisce la disposizione lineare verticale degli articoli.
-
-        DividerItemDecoration dividerItemDecoration =
-                new DividerItemDecoration(
-                        recyclerView.getContext(),
-                        DividerItemDecoration.VERTICAL); //Permette di inserire un separatore grafico tra gli elementi della RecyclerView senza modificare il layout delle singole card.
-
-        recyclerView.addItemDecoration(dividerItemDecoration);
-
-        JSONParserUtils jsonParserUtils =
-                new JSONParserUtils(getContext());
-
-        try {
-            ArticleRoomDatabase database =
-                    ArticleRoomDatabase.getDatabase(getContext()); //introduciamo la variabile database per evitare di ripetere la chiamata a getDatabase().
-
-            // Esercitazione 7: caricamento del JSON soltanto
-            // se il database è vuoto, per evitare duplicazioni
-            // e preservare gli articoli preferiti.
-            if (database.newsDao().getAll().isEmpty()) {  //introduciamo il controllo isEmpty() per leggere il JSON e inserire gli articoli soltanto quando il database è vuoto.
-
-                ArticleAPIResponse response =
-                        jsonParserUtils.parseJSONFileWithGSon(
-                                Constants.SAMPLE_JSON_FILENAME);
-
-                database.newsDao().insertAll(response.getArticles());
-            }
-
-            List<Article> articleList =
-                    database.newsDao().getAll();
-     */
-/*
-Istanziazione dell'adapter: I tre parametri corrispondono esattamente a quelli del costruttore che abbiamo implementato
-durante l'implementazione di ArticleRecyclerAdapter.java
-Parametro	            Significato
-R.layout.card_article	Layout della singola notizia.
-articleList	            Lista degli articoli recuperati dal database.
-true	                Il cuore dei preferiti deve essere visibile.
- */
-            /*ArticleRecyclerAdapter adapter =
-                    new ArticleRecyclerAdapter(
-                            R.layout.card_article,
-                            articleList, true);
-            */
-    /*        adapter = new ArticleRecyclerAdapter(
-                    R.layout.card_article,
-                    articleList, true);
-
-            recyclerView.setAdapter(adapter);
-
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-
-        return view;
-    }*/
-
-
-    @Override
-     /*
-    Esercitazione 8: nuova implementazione di onCreateView
-     */
-    public View onCreateView(LayoutInflater inflater,
-                             ViewGroup container,
-                             Bundle savedInstanceState) {
+    public View onCreateView(
+            LayoutInflater inflater,
+            ViewGroup container,
+            Bundle savedInstanceState) {
 
         View view = inflater.inflate(
                 R.layout.fragment_preference_news,
                 container, false);
 
         recyclerView = view.findViewById(R.id.recyclerView);
+
         shimmerFrameLayout =
                 view.findViewById(R.id.shimmerViewContainer);
 
-        // Definisce la disposizione lineare verticale degli articoli
         recyclerView.setLayoutManager(
                 new LinearLayoutManager(view.getContext()));
 
-        // Inserisce un separatore grafico tra gli elementi
         DividerItemDecoration dividerItemDecoration =
                 new DividerItemDecoration(
                         recyclerView.getContext(),
@@ -218,93 +121,123 @@ true	                Il cuore dei preferiti deve essere visibile.
 
         recyclerView.addItemDecoration(dividerItemDecoration);
 
+        /*adapter = new ArticleRecyclerAdapter(
+                R.layout.card_article,
+                articleList,
+                true);*/
+        // Esercitazione 9 - Gestione degli eventi dell'Adapter
+        adapter = new ArticleRecyclerAdapter(
+                R.layout.card_article,
+                articleList,
+                true,
+                new ArticleRecyclerAdapter.OnItemClickListener() {
+                    //Esercitazione 9: metodo implementato
+                    @Override
+                    public void onArticleItemClick(Article article) {
+
+                        // Esercitazione 9 - Passaggio dell'articolo selezionato
+                        Bundle bundle = new Bundle();
+
+                        bundle.putParcelable(
+                                Constants.BUNDLE_KEY_CURRENT_ARTICLE,
+                                article);
+
+                        NavHostFragment.findNavController(
+                                        PreferenceNewsFragment.this)
+                                .navigate(
+                                        R.id.action_preferenceNewsFragment_to_articleVisualizeFragment,
+                                        bundle);
+                    }
+
+                    @Override
+                    public void onFavoriteButtonPressed(int position) {
+
+                        Article article = articleList.get(position);
+
+                        article.setLiked(!article.getLiked());
+
+                        articleViewModel.updateArticle(article);
+                    }
+                });
+
+        recyclerView.setAdapter(adapter);
+
         return view;
     }
 
-    // Avvio dell'animazione di caricamento
+    @Override
+    public void onViewCreated(
+            @NonNull View view,
+            Bundle savedInstanceState) {
+
+        super.onViewCreated(view, savedInstanceState);
+
+        showLoading();
+
+        // Esercitazione 9 - Osservazione dei LiveData
+        articleViewModel.getArticles(country, lastUpdate)
+                .observe(getViewLifecycleOwner(), result -> {
+
+                    if (result == null) {
+                        return;
+                    }
+
+                    if (result.isSuccess()) {
+
+                        List<Article> articles =
+                                ((Result.Success) result)
+                                        .getData()
+                                        .getArticles();
+
+                        articleList.clear();
+                        articleList.addAll(articles);
+
+                        adapter.notifyDataSetChanged();
+
+                        hideLoading();
+
+                    } else {
+
+                        hideLoading();
+
+                        String errorMessage =
+                                ((Result.Error) result).getMessage();
+
+                        Snackbar.make(
+                                view,
+                                errorMessage,
+                                Snackbar.LENGTH_LONG
+                        ).show();
+                    }
+                });
+    }
+
+    // Avvio animazione di caricamento
     private void showLoading() {
+
         recyclerView.setVisibility(View.GONE);
         shimmerFrameLayout.setVisibility(View.VISIBLE);
         shimmerFrameLayout.startShimmer();
     }
 
-    // Arresto dell'animazione di caricamento
+    // Arresto animazione di caricamento
     private void hideLoading() {
+
         shimmerFrameLayout.stopShimmer();
         shimmerFrameLayout.setVisibility(View.GONE);
         recyclerView.setVisibility(View.VISIBLE);
     }
 
-
-    // Esercitazione 8 - Ricezione degli articoli dal Repository
-    /*
-    Looper.getMainLooper()	Individua il Looper del thread principale.
-    Handler	Permette di accodare operazioni sul thread associato.
-    post()	Accoda il codice da eseguire.
-    Espressione lambda	Definisce il Runnable da eseguire.
-    getView() != null	Verifica che la View del Fragment esista ancora.
-     */
-
-    // Esercitazione 8 - Inizializzazione del Repository e richiesta degli articoli
     @Override
-    public void onViewCreated(@NonNull View view,
-                              Bundle savedInstanceState) {
+    public void onDestroyView() {
 
-        super.onViewCreated(view, savedInstanceState);
+        shimmerFrameLayout.stopShimmer();
+        recyclerView.setAdapter(null);
 
-        initializeRepository(this);
+        super.onDestroyView();
 
-        showLoading(); //aggiunta Shimmer
-
-        articleRepository.fetchArticles(country, 1, lastUpdate);
+        recyclerView = null;
+        adapter = null;
+        shimmerFrameLayout = null;
     }
-
-    @Override
-    public void onSuccess(List<Article> articlesList, long lastUpdate) {
-
-        new Handler(Looper.getMainLooper()).post(() -> {
-
-            // Verifica che la View del Fragment esista ancora
-            if (getView() == null) {
-                return;
-            }
-
-            // Aggiornamento del timestamp
-            this.lastUpdate = lastUpdate;
-
-            sharedPreferencesUtils.writeLongData(
-                    Constants.SHARED_PREFERENCES_FILENAME,
-                    Constants.SHARED_PREFERENCES_LAST_UPDATE,
-                    lastUpdate);
-
-            // Aggiornamento della RecyclerView
-            adapter = new ArticleRecyclerAdapter(
-                    R.layout.card_article,
-                    articlesList,
-                    true);
-
-            recyclerView.setAdapter(adapter);
-            hideLoading();
-        });
-    }
-
-
-    // Esercitazione 8 - Gestione degli errori del Repository
-    @Override
-    public void onFailure(String errorMessage) {
-
-        new Handler(Looper.getMainLooper()).post(() -> {
-
-            if (getView() != null) {
-                hideLoading();
-                Snackbar.make(
-                        getView(),
-                        errorMessage,
-                        Snackbar.LENGTH_LONG
-                ).show();
-            }
-        });
-    }
-
-
 }

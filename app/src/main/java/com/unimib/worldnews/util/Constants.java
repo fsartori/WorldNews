@@ -112,5 +112,14 @@ public class Constants {
 
     public static final int FRESH_TIMEOUT = 1000 * 60;
 
+    // Esercitazione 9 - Costanti per la gestione degli errori
+
+    public static final String RETROFIT_ERROR = "retrofit_error";
+    public static final String API_KEY_ERROR = "api_key_error";
+    public static final String UNEXPECTED_ERROR = "unexpected_error";
+
+    // Esercitazione 9 - Chiave per il passaggio dell'articolo selezionato tra Fragment
+    public static final String BUNDLE_KEY_CURRENT_ARTICLE =
+            "current_article";
 
 }

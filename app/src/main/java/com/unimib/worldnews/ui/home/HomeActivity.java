@@ -22,6 +22,10 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 public class HomeActivity extends AppCompatActivity {
 
+    // Esercitazione 9 - Gestione della navigazione all'indietro
+    private NavController navController;
+    private AppBarConfiguration appBarConfiguration;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -39,7 +43,7 @@ Attraverso setSupportActionBar(toolbar) comunichiamo all'Activity che vogliamo u
         NavHostFragment navHostFragment = (NavHostFragment)
                 getSupportFragmentManager().findFragmentById(R.id.fragmentContainerView);
 
-        NavController navController = navHostFragment.getNavController();
+        navController = navHostFragment.getNavController();
 
         BottomNavigationView bottomNavigationView =
                 findViewById(R.id.bottomNavigation);
@@ -52,7 +56,7 @@ Attraverso setSupportActionBar(toolbar) comunichiamo all'Activity che vogliamo u
         Quando l'utente seleziona una voce della BottomNavigationView, il NavController gestisce il cambiamento della destinazione.
         L'ActionBar viene aggiornata automaticamente utilizzando l'attributo android:label della destinazione nel Navigation Graph.
          */
-        AppBarConfiguration appBarConfiguration =
+         appBarConfiguration =
                 new AppBarConfiguration.Builder(
                         R.id.preferenceNewsFragment,
                         R.id.popularNewsFragment,
@@ -62,5 +66,15 @@ Attraverso setSupportActionBar(toolbar) comunichiamo all'Activity che vogliamo u
 
         NavigationUI.setupActionBarWithNavController(
                 this, navController, appBarConfiguration);
+    }
+    // Esercitazione 9 - Gestione della freccia Indietro
+// presente nella Toolbar
+    @Override
+    public boolean onSupportNavigateUp() {
+
+        return NavigationUI.navigateUp(
+                navController,
+                appBarConfiguration)
+                || super.onSupportNavigateUp();
     }
 }

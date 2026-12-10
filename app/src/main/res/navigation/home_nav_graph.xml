@@ -14,11 +14,22 @@
      Utilizzo di una risorsa stringa condivisa
      tra Toolbar e BottomNavigationView.
 -->
-    <fragment
+    <!--<fragment
         android:id="@+id/preferenceNewsFragment"
         android:name="com.unimib.worldnews.ui.home.fragment.PreferenceNewsFragment"
         android:label="@string/preferences"
-        tools:layout="@layout/fragment_preference_news" />
+        tools:layout="@layout/fragment_preference_news" />-->
+    <fragment
+        android:id="@+id/preferenceNewsFragment"
+        android:name="com.unimib.worldnews.ui.home.fragment.PreferenceNewsFragment"
+        android:label="Preferences"
+        tools:layout="@layout/fragment_preference_news">
+
+        <action
+            android:id="@+id/action_preferenceNewsFragment_to_articleVisualizeFragment"
+            app:destination="@id/articleVisualizeFragment" />
+
+    </fragment>
 
     <!--<fragment
         android:id="@+id/preferenceNewsFragment"
@@ -50,10 +61,27 @@
         il titolo Favorite nella Toolbar.
         In precedenza era fragment_favorite_news.
    -->
-    <fragment
+   <!-- <fragment
         android:id="@+id/favoriteNewsFragment"
         android:name="com.unimib.worldnews.ui.home.fragment.FavoriteNewsFragment"
         android:label="@string/favorite"
-        tools:layout="@layout/fragment_favorite_news" />
+        tools:layout="@layout/fragment_favorite_news" />-->
+    <fragment
+        android:id="@+id/favoriteNewsFragment"
+        android:name="com.unimib.worldnews.ui.home.fragment.FavoriteNewsFragment"
+        android:label="Favorite"
+        tools:layout="@layout/fragment_favorite_news">
+
+        <action
+            android:id="@+id/action_favoriteNewsFragment_to_articleVisualizeFragment"
+            app:destination="@id/articleVisualizeFragment" />
+
+    </fragment>
+    <!-- Esercitazione 9 - Visualizzazione del singolo articolo -->
+    <fragment
+        android:id="@+id/articleVisualizeFragment"
+        android:name="com.unimib.worldnews.ui.home.fragment.ArticleVisualizeFragment"
+        android:label="Article"
+        tools:layout="@layout/fragment_article_visualize" />
 
 </navigation>

@@ -8,7 +8,7 @@ import com.unimib.worldnews.database.ArticleDAO;
 import com.unimib.worldnews.database.ArticleRoomDatabase;
 import com.unimib.worldnews.model.Article;
 import com.unimib.worldnews.model.ArticleAPIResponse;
-import com.unimib.worldnews.service.ServiceLocator;
+import com.unimib.worldnews.util.ServiceLocator;
 import com.unimib.worldnews.util.Constants;
 import com.unimib.worldnews.util.JSONParserUtils;
 import com.unimib.worldnews.util.ResponseCallback;

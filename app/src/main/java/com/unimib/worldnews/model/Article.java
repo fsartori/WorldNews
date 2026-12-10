@@ -8,6 +8,11 @@ import androidx.room.PrimaryKey;
 
 import com.unimib.worldnews.util.Constants;
 
+//Esercoitazione 9
+import android.os.Parcel;
+import android.os.Parcelable;
+import androidx.room.Ignore; //permetterà a Room di ignorare il nuovo costruttore usato da Parcelable
+
 /* Questa classe è particolarmente interessante, perché svolge una duplice funzione:
 - Rappresenta un articolo deserializzato dal file JSON mediante Gson.
 - Rappresenta un'entità persistente del database SQLite gestito da Room.
@@ -23,7 +28,8 @@ E' un buon esempio di come il modello dei dati di un'applicazione possa arricchi
 Inoltre, Room rappresenta il valore booleano liked in SQLite mediante un intero (0 oppure 1).
  */
 @Entity
-public class Article {
+//public class Article {
+public class Article implements Parcelable { //Esercitazione 9
 
     @PrimaryKey(autoGenerate = true)
     private long uid;
@@ -41,6 +47,25 @@ public class Article {
     private boolean liked;
 
     public Article() {}
+    // Esercitazione 9 - Ricostruzione dell'articolo dal Parcel
+    @Ignore
+    protected Article(Parcel in) {
+
+        uid = in.readLong();
+
+        source = in.readParcelable(
+                ArticleSource.class.getClassLoader());
+
+        author = in.readString();
+        title = in.readString();
+        description = in.readString();
+        url = in.readString();
+        urlToImage = in.readString();
+        publishedAt = in.readString();
+        content = in.readString();
+
+        liked = in.readByte() != 0;
+    }
 
     public ArticleSource getSource() {
         return source;
@@ -167,5 +192,44 @@ public class Article {
                 Constants.REMOVED_ARTICLE_TITLE.equals(article.getTitle()));
     }
     */
+
+    // Esercitazione 9 - Scrittura degli attributi nel Parcel
+    @Override
+    public void writeToParcel(Parcel dest, int flags) {
+
+        dest.writeLong(uid);
+
+        dest.writeParcelable(source, flags);
+
+        dest.writeString(author);
+        dest.writeString(title);
+        dest.writeString(description);
+        dest.writeString(url);
+        dest.writeString(urlToImage);
+        dest.writeString(publishedAt);
+        dest.writeString(content);
+
+        dest.writeByte((byte) (liked ? 1 : 0));
+    }
+
+    @Override
+    public int describeContents() {
+        return 0;
+    }
+
+    // Esercitazione 9 - Ricostruzione degli oggetti Article
+    public static final Parcelable.Creator<Article> CREATOR =
+            new Parcelable.Creator<Article>() {
+
+                @Override
+                public Article createFromParcel(Parcel in) {
+                    return new Article(in);
+                }
+
+                @Override
+                public Article[] newArray(int size) {
+                    return new Article[size];
+                }
+            };
 
 }

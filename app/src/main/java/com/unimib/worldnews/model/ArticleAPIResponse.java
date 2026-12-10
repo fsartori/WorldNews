@@ -38,6 +38,12 @@ public class ArticleAPIResponse {
 
     public ArticleAPIResponse() {}
 
+    // Esercitazione 9 - Costruttore per la creazione
+// di una risposta a partire dagli articoli locali
+    public ArticleAPIResponse(List<Article> articles) {
+        this.articles = articles;
+    }
+
     public String getStatus() {
         return status;
     }

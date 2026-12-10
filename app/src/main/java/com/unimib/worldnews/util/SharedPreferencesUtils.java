@@ -58,11 +58,46 @@ public class SharedPreferencesUtils {
     }
 
     // Esercitazione 8 - Recupero di un valore long
-    public long readLongData(String sharedPreferencesFileName,
+    /*public long readLongData(String sharedPreferencesFileName,
                              String key) {
         SharedPreferences sharedPref = context.getSharedPreferences(
                 sharedPreferencesFileName, Context.MODE_PRIVATE);
         return sharedPref.getLong(key, 0L); //0L valore predefenitio per l'assenza di un precedente assegnamento (analogo a null)
+    }*/
+    // Esercitaizone 9: compatibilità di lettura dati
+    public long readLongData(String sharedPreferencesFileName,
+                             String key) {
+
+        SharedPreferences sharedPref =
+                context.getSharedPreferences(
+                        sharedPreferencesFileName,
+                        Context.MODE_PRIVATE);
+
+        try {
+
+            return sharedPref.getLong(key, 0L);
+
+        } catch (ClassCastException e) {
+
+            // Compatibilità con il timestamp precedentemente
+            // memorizzato come String
+            String value = sharedPref.getString(key, null);
+
+            long timestamp = 0L;
+
+            if (value != null) {
+                try {
+                    timestamp = Long.parseLong(value);
+                } catch (NumberFormatException ex) {
+                    timestamp = 0L;
+                }
+            }
+
+            // Migrazione permanente al tipo long
+            sharedPref.edit().putLong(key, timestamp).apply();
+
+            return timestamp;
+        }
     }
 
 
